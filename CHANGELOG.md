@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.4a1](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera/tree/0.2.4a1) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera/compare/0.2.3a2...0.2.4a1)
+
+**Merged pull requests:**
+
+- fix: accept ovos-plugin-manager 3 [\#24](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera/pull/24) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.3a2](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera/tree/0.2.3a2) (2026-07-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera/compare/0.2.3a1...0.2.3a2)
