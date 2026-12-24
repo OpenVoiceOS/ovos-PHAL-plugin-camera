@@ -42,7 +42,7 @@ python3 docs/check_examples.py
 
 ## Rules
 
-- Keep the entry point group `opm.phal`. PHAL finds the plugin through this group. When `ovos-plugin-manager` does not detect the plugin, `opm-check.yml` reports this in the pull request comment, and the job does not fail.
+- Keep the entry point group `opm.phal`, because PHAL finds the plugin through this group. When `ovos-plugin-manager` does not detect the plugin, `opm-check.yml` reports this in the pull request comment, and the job does not fail.
 - Keep `version_file` in the workflows equal to `ovos_PHAL_plugin_camera/version.py`.
 - Do not edit `version.py` by hand. `release_workflow.yml` changes it after a merge to `dev`.
 - `docs/check_examples.py` fails when the tables of `README.md` and `docs/` do not match the source. No workflow runs it.
