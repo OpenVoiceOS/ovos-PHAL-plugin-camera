@@ -1,183 +1,84 @@
-# Camera Plugin for OVOS PHAL
+# Camera plugin for OVOS PHAL
+<!-- agent-hint
+covers: what the camera PHAL plugin does, how to install it, its configuration keys and one bus example
+source: ovos_PHAL_plugin_camera/__init__.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-This plugin gives OVOS access to a camera. It uses OpenCV on most systems and libcamera on Raspberry Pi. The plugin can take snapshots, serve a video stream over HTTP, and respond to camera commands sent over the message bus.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) PHAL plugin lets other programs use a camera through the message bus. A program can take a picture, open the camera and close it. The plugin also has an option that serves the video as an MJPEG stream over HTTP.
 
-## Features
+[ovos-skill-camera](https://github.com/OpenVoiceOS/ovos-skill-camera) is a voice skill that uses this plugin.
 
-- Detect and use a compatible camera system: libcamera on Raspberry Pi, or OpenCV on other systems.
-- Open and close the camera on demand.
-- Capture frames and save them to a file, or return them as base64-encoded strings.
-- Serve a video stream as an MJPEG feed over HTTP.
-
----
-
-## HiveMind Support
-
-You can use this plugin in OVOS and with [HiveMind](https://github.com/JarbasHiveMind) satellites.
-
-Allow `"ovos.phal.camera.pong"` in your HiveMind so your satellite can report camera support:
+## Install
 
 ```bash
-hivemind-core allow-msg "ovos.phal.camera.pong"
+uv pip install --prerelease=allow ovos-PHAL-plugin-camera
 ```
 
----
+Use `--prerelease=allow`, because the stable release 0.2.1 requires `ovos-plugin-manager` older than 2.0.0.
 
-## Installation
+The plugin runs inside [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL), and this package does not install `ovos-PHAL`. Install the plugin in the environment that runs the PHAL service, then restart that service.
 
-1. Install the plugin:
+The plugin opens the camera when it loads. If the camera does not open, the plugin does not load.
 
-   ```bash
-   pip install ovos-phal-plugin-camera
-   ```
+On a Raspberry Pi, also do the [libcamera setup](docs/raspberry-pi.md).
 
-2. Add the plugin to your OVOS PHAL configuration:
+## Configuration
 
-   ```json
-   {
-       "PHAL": {
-           "ovos-phal-plugin-camera": {
-               "video_source": 0,
-               "start_open": false,
-               "serve_mjpeg": false,
-               "mjpeg_host": "0.0.0.0",
-               "mjpeg_port": 5000
-           }
-       }
-   }
-   ```
+The plugin has a default for each key, so the section is optional. To change a value, put this section in `mycroft.conf`:
 
-### Additional Steps for Raspberry Pi Users
+```json
+{
+  "PHAL": {
+    "ovos-PHAL-plugin-camera": {
+      "video_source": 0,
+      "start_open": false,
+      "serve_mjpeg": false,
+      "mjpeg_port": 5000
+    }
+  }
+}
+```
 
-On Raspberry Pi, the Picamera2 library needs the `libcamera` package. Raspberry Pi OS installs `libcamera` system-wide, so a Python virtual environment (venv) needs extra setup to reach it.
+The section name is case sensitive.
 
-These examples use the default venv location from ovos-installer, `~/.venvs/ovos`. Adjust the path if your setup differs.
+| Key | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | Set it to `false` to stop PHAL from loading the plugin. |
+| `video_source` | `0` | Index of the camera for OpenCV. The libcamera backend does not use it. |
+| `start_open` | `false` | Set it to `true` to keep the camera open after the plugin loads. |
+| `serve_mjpeg` | `false` | Set it to `true` to start the MJPEG server. Read the [limits of the stream](docs/configuration.md#mjpeg-stream) first. |
+| `mjpeg_port` | `5000` | Port of the MJPEG server. |
 
-#### Steps to Enable `libcamera` in Your Virtual Environment
+## Example
 
-1. Install the required system packages:
-
-   ```bash
-   sudo apt install -y python3-libcamera python3-kms++ libcap-dev
-   ```
-
-2. Open the `pyvenv.cfg` file in your virtual environment directory:
-
-   ```bash
-   nano ~/.venvs/ovos/pyvenv.cfg
-   ```
-
-   Add or update this line:
-
-   ```plaintext
-   include-system-site-packages = true
-   ```
-
-   Save the file and close the editor.
-
-3. Activate your virtual environment:
-
-   ```bash
-   source ~/.venvs/ovos/bin/activate
-   ```
-
-   Check that `libcamera` is accessible:
-
-   ```bash
-   python3 -c "import libcamera; print('libcamera is accessible')"
-   ```
-
-#### Why These Steps Are Necessary
-
-The `libcamera` package is not on PyPI. Raspberry Pi OS installs it system-wide. A virtual environment isolates itself from system-wide Python packages by default, so these steps let the plugin reach `libcamera` while the venv still isolates other packages.
-
-#### Notes
-
-- These steps apply only to Raspberry Pi users who use the Picamera2 library. On other platforms, the plugin uses OpenCV, which needs no extra configuration.
-- Before you run these steps, confirm `libcamera` is installed on your Raspberry Pi:
-
-  ```bash
-  libcamera-still --version
-  ```
-
----
-
-## Configuration Options
-
-| Option         | Type   | Default   | Description                                           |
-| -------------- | ------ | --------- | ----------------------------------------------------- |
-| `video_source` | `int`  | `0`       | Index of the video source to use for the camera.      |
-| `start_open`   | `bool` | `false`   | Whether to open the camera at plugin startup.         |
-| `serve_mjpeg`  | `bool` | `false`   | Whether to start an MJPEG server for video streaming. |
-| `mjpeg_port`   | `int`  | `5000`    | Port for the MJPEG server.                            |
-
----
-
-## Bus Events
-
-### Handled Events
-
-| Event Name               | Description                       | Payload                     |
-| ------------------------ | --------------------------------- | ---------------------------- |
-| `ovos.phal.camera.open`  | Opens the camera.                 | None                        |
-| `ovos.phal.camera.close` | Closes the camera.                | None                        |
-| `ovos.phal.camera.get`   | Captures a frame from the camera. | `{ "path": "<file_path>" }` |
-
-### Emitted Events
-
-| Event Name                      | Description                      | Payload                                                           |
-| -------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
-| `ovos.phal.camera.get.response` | Response for the captured frame. | `{ "path": "<file_path>" }` or `{ "b64_frame": "<base64_data>" }` |
-
----
-
-## Usage
-
-### Open the Camera
-
-Send this message to open the camera:
+Run this program on the device that runs the PHAL service. It asks the plugin to take a picture and prints the answer.
 
 ```python
-bus.emit(Message("ovos.phal.camera.open"))
+from ovos_bus_client import MessageBusClient
+from ovos_bus_client.message import Message
+
+bus = MessageBusClient()
+bus.run_in_thread()
+
+reply = bus.wait_for_response(
+    Message("ovos.phal.camera.get", {"path": "~/Pictures/photo.jpg"}),
+    timeout=10)
+print(reply.data if reply else "no answer")
+bus.close()
 ```
 
-### Close the Camera
+## Documentation
 
-Send this message to close the camera:
-
-```python
-bus.emit(Message("ovos.phal.camera.close"))
-```
-
-### Capture a Frame
-
-Send this message to capture a frame:
-
-```python
-bus.emit(Message("ovos.phal.camera.get", {"path": "/path/to/save/image.jpg"}))
-```
-
-If you do not provide a `path`, the plugin returns the frame as a base64-encoded string.
-
-### MJPEG Server
-
-If you enable `serve_mjpeg` in the configuration, the MJPEG feed is available at:
-
-```
-http://<mjpeg_host>:<mjpeg_port>/video_feed
-```
-
-You can use the MJPEG feed to integrate this camera [into Home Assistant](https://www.home-assistant.io/integrations/mjpeg/).
-
----
-
-## Related Projects
-
-- [OpenVoiceOS/ovos-skill-camera](https://github.com/OpenVoiceOS/ovos-skill-camera): the OVOS skill that uses this plugin.
-- [JarbasHiveMind](https://github.com/JarbasHiveMind): the satellite system this plugin can report camera support to.
-
----
+| Page | What you get there |
+|---|---|
+| [Configuration](docs/configuration.md) | The keys, the two camera backends and the MJPEG stream |
+| [Bus messages](docs/bus-messages.md) | The messages, the session rule and HiveMind satellites |
+| [Raspberry Pi](docs/raspberry-pi.md) | Access to libcamera from a virtual environment |
+| [OVOS technical manual: PHAL](https://openvoiceos.github.io/beta-technical-manual/phal/) | How PHAL loads its plugins |
 
 ## License
 
-This project is licensed under the [Apache 2.0 License](LICENSE).
+Apache-2.0, as [pyproject.toml](pyproject.toml) declares.
